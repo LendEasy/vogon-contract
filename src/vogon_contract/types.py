@@ -99,6 +99,26 @@ class LineDetection:
 
 
 @dataclass(frozen=True)
+class FrontArtifact:
+    """The agent's front artifact for this call: every word the gateway may
+    say on its own while a turn is being answered (the hold's beat pools, the
+    tiers a read may pick from, what no line may contain) and the prompt and
+    criteria its read uses. The application owns it and sends it per call;
+    the gateway ships no words and reads no file of its own (decision
+    2026-12-03, data-plane/docs/AGENT_OWNED_GATES_PROTOCOL.md gate 3). The
+    gateway lints every pool at load, exactly as it lints its model's lines,
+    and refuses a pool that fails."""
+
+    prompt: str = ""
+    beats: dict[str, list[str]] = field(default_factory=dict)
+    must_not_say: list[str] = field(default_factory=list)
+    tiers: dict[str, list[str]] = field(default_factory=dict)
+    move_criteria: dict = field(default_factory=dict)
+    move_riders: dict = field(default_factory=dict)
+    move_question: str = ""
+
+
+@dataclass(frozen=True)
 class CallConfig:
     """Everything the gateway consumes for one call — returned by start_call.
 
@@ -134,6 +154,9 @@ class CallConfig:
     filler: Optional[FillerPolicy] = None
     recording: Optional[RecordingPolicy] = None
     barge_policy: Optional[BargePolicy] = None
+    # The agent's front artifact (FrontArtifact). None: this call has no
+    # front-model tier, and the hold uses the filler pools alone.
+    front: Optional[FrontArtifact] = None
     # M2 failure policy: what the gateway says when the TURN SERVICE is
     # unreachable (retry ladder exhausted) before ending the call. The
     # platform owns the slot and a neutral default (driver-level speech);
